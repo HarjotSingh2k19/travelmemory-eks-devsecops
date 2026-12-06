@@ -19,9 +19,14 @@ app.get('/api/hello', (req, res) => {
 });
 
 
-app.listen(PORT, ()=>{
-    console.log(`Server started at http://localhost:${PORT}`)
-})
+// Listen only when started as a program (`node index.js`, as in the Dockerfile). Tests import
+// the app and call it directly, so several test files can run in parallel without
+// competing for the port.
+if (require.main === module) {
+    app.listen(PORT, ()=>{
+        console.log(`Server started at http://localhost:${PORT}`)
+    })
+}
 
 
 module.exports = app
