@@ -14,8 +14,19 @@ const tripRoutes = require('./routes/trip.routes')
 app.use('/api/trip', tripRoutes);
 
 // Add a simple health check at the new prefix
+// Liveness: answers as long as the process works. It deliberately ignores the database:
+// restarting the backend does not fix a database outage, it only adds restarts on top.
 app.get('/api/hello', (req, res) => {
     res.status(200).send('Hello World!');
+});
+
+// Readiness: can this instance serve trips right now? That needs the database. While it
+// answers 503, Kubernetes stops sending traffic here, so users get a fast error instead of a hang.
+app.get('/api/ready', async (req, res) => {
+    if (await conn.databaseReachable()) {
+        return res.status(200).json({ status: 'ready' });
+    }
+    res.status(503).json({ status: 'unavailable', reason: 'database not reachable' });
 });
 
 
